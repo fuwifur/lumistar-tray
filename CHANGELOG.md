@@ -1,6 +1,20 @@
 # Changelog
 
-## v1.4.5 (not published)
+## v1.5.2
+
+Changes since v1.4.5.
+
+- Microphone privacy lock: pressing the microphone button mutes the microphone and sets its level to 0 at once. Pressing it again unmutes it and sets the level to 100.
+- While Lumistar runs, the microphone is checked every second. If something else unmutes it or raises its level, Lumistar mutes it and sets it to 0 again.
+- The microphone lock is saved in `settings.txt` and applied again after a restart. It works only while Lumistar runs.
+- The speaker mute button works as in v1.4.5. The speaker volume is not changed.
+- Diagnostics: `events.log` records starts, button presses, shortcuts, lock changes and audio errors, with time and error codes. Repeated messages are written at most once a minute.
+- Diagnostics: `diagnostics.txt` is rewritten at each start with the Windows version, the Go version and the folders.
+- Diagnostics: `crash.log` includes the last 80 events before the error.
+- A keyboard shortcut that another program already uses is logged instead of failing silently.
+- Removed unused code.
+
+## v1.4.5
 
 Changes since v1.4.2. This release also contains the unpublished v1.4.3 and v1.4.4 changes.
 

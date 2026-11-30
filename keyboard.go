@@ -105,12 +105,21 @@ func drawRing(p *painter, it item, col uint32) {
 // Ctrl+Alt+M mutes or unmutes the speakers. A combination another program already uses is skipped silently.
 func registerHotkeys() {
 	const mods = 0x0001 | 0x0002 | 0x4000 // Alt | Ctrl | no auto-repeat
-	call(pRegHotKey, hwnd, 1, mods, 0x26) // Up
-	call(pRegHotKey, hwnd, 2, mods, 0x28) // Down
-	call(pRegHotKey, hwnd, 3, mods, 0x4D) // M
+	registerHotkey(1, mods, 0x26, "Up")
+	registerHotkey(2, mods, 0x28, "Down")
+	registerHotkey(3, mods, 0x4D, "M")
+}
+
+func registerHotkey(id, mods, vk uintptr, name string) {
+	if call(pRegHotKey, hwnd, id, mods, vk) == 0 {
+		diagLog("WARN", "hotkey", "Ctrl+Alt+%s not registered (error %d); another program may use it", name, lastErr())
+		return
+	}
+	diagLog("INFO", "hotkey", "Ctrl+Alt+%s registered", name)
 }
 
 func hotkey(id uintptr) {
+	diagLog("INFO", "hotkey", "shortcut %d pressed", id)
 	switch id {
 	case 1:
 		stepBrightness(10)

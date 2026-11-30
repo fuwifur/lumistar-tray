@@ -1,7 +1,7 @@
 LUMISTAR - README
 =================
 
-Version 1.4.5
+Version 1.5.2
 
 WHAT IS LUMISTAR?
 -----------------
@@ -29,12 +29,15 @@ Lumistar keeps all its data in this folder:
 
   C:\Users\<your name>\AppData\LocalLow\fuwifur\Lumistar
 
-  settings.txt       theme and language
+  settings.txt       theme, language and the mute lock, if one is active
   SHA256SUMS.txt     SHA-256 value of the Lumistar.exe that last ran
   README.txt         a description of the files in this folder
   version.txt        the Lumistar version and its build
   install-path.txt   the folder of the Lumistar.exe that last ran
   last-start.txt     time, laptop or desktop, theme and language of the last start
+  diagnostics.txt    Windows version, Go version and folders, written at each start
+  events.log         time-stamped events: starts, button presses, shortcuts, mute locks, audio errors
+                     (with error codes); past about 1 MB the older part moves to events.log.old
   lumistar.log       one line for each start
   brightness.log     written only on a laptop whose built-in panel cannot be controlled
   crash.log          written only after an unexpected error

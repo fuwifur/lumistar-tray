@@ -17,7 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Go-00ADD8">
 </p>
 
-**Current version: v1.4.5**
+**Current version: v1.5.2**
 
 Lumistar is a lightweight alternative to [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray). It lives in the system tray, opens a small panel with one click, and stays out of your taskbar. It is written in Go with the standard library only, so the program is a single small `.exe`.
 
@@ -25,7 +25,8 @@ Lumistar is a lightweight alternative to [Twinkle Tray](https://github.com/xande
 
 - **Brightness** for every display: one slider per screen and 10 to 100 preset buttons. A display selector (`All`, `1`, `2`, and so on) chooses which display the presets change. External monitors use DDC/CI. Laptop built-in panels use WMI.
 - **Volume** with a master slider, 10 to 100 presets, and mute.
-- **Microphone mute:** the button mutes the default microphone and turns red. The microphone stays muted until you press the button again. Lumistar mutes it again within 1.5 seconds if Windows or another program changes it.
+- **Speaker mute:** works as in v1.4.5. The speaker volume is not changed.
+- **Microphone privacy lock:** pressing the microphone button mutes the microphone and sets its level to 0 at once. Pressing it again unmutes it and sets the level to 100. While Lumistar runs, it checks the microphone every second and mutes it and sets it to 0 again if anything else changes it. The lock is kept after a restart. It works only while Lumistar runs; enable **Launch at startup** to keep it running after you sign in.
 - **Keyboard navigation:** Tab and Shift+Tab (or Up and Down) move between controls, Left and Right change a slider, and Enter or Space presses a button.
 - **Global hotkeys:** Ctrl+Alt+Up and Ctrl+Alt+Down change the brightness by 10, and Ctrl+Alt+M mutes or unmutes the speakers.
 - **Themes:** Default, Light, Black Fading to White, White Fading to Black and Black Light. Each theme has its own tray icon, and the panel logo matches the tray icon.
@@ -50,7 +51,7 @@ The installed folder also contains `SHA256SUMS.txt`, which lists the SHA-256 val
 
 ## Where your data lives
 
-Lumistar keeps all its data in one folder. Each start writes `settings.txt`, `SHA256SUMS.txt` (checksum of the running program), `README.txt`, `version.txt`, `install-path.txt`, `last-start.txt` and `lumistar.log`. `brightness.log` (laptops only) and `crash.log` (after an error) appear only when needed:
+Lumistar keeps all its data in one folder. Each start writes `settings.txt`, `SHA256SUMS.txt` (checksum of the running program), `README.txt`, `version.txt`, `install-path.txt`, `last-start.txt`, `diagnostics.txt` and `lumistar.log`, and adds time-stamped lines to `events.log`. `brightness.log` (laptops only), and `crash.log` (after an error) appear only when needed. Nothing is sent anywhere:
 
 ```
 C:\Users\<your name>\AppData\LocalLow\fuwifur\Lumistar
@@ -71,6 +72,7 @@ The release build uses the newest stable Go (`go version` should show the curren
 - Laptop built-in panels use WMI. If the built-in slider does nothing on your laptop, send `brightness.log` from the data folder above.
 - Windows does not offer per-app volume here. Lumistar changes the master volume of the default playback device, and the microphone button controls only the default microphone.
 - A global hotkey is ignored when another program already uses the same key combination.
+- The microphone lock works only while Lumistar runs. A microphone that is unmuted while Lumistar is closed stays unmuted.
 - Some translations are missing. The panel then shows Russian or English text.
 
 ## Antivirus and SmartScreen

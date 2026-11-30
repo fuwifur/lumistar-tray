@@ -3,7 +3,7 @@
 Read this file first, then `CHANGELOG.md` and `README.md`.
 
 ## Current state
-- Version: **v1.4.5** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
+- Version: **v1.5.2** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
 - Tags (`v1.x.y`) are created by the maintainer after the code is committed. CI builds `Lumistar.exe` and `Lumistar-Setup.exe` from the tag and attaches them with `SHA256SUMS.txt`.
 - The program is Go (standard library only), a Windows resource file and an NSIS installer.
 
@@ -27,7 +27,8 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 - `main.go`: the whole UI, Win32 calls, themes, the language table (`langs`, `strs`), the help page, settings, the release line. Text shown to users lives in `strs`, one column per language; the last column is `enus`. Missing entries fall back to Russian for the languages in `russianFallback`, otherwise to English.
 - `internal_display.go`: built-in brightness through WMI (`ROOT\WMI`) via COM, plus `brightLog` for diagnostics. A failure is written to `brightness.log` only on a PC that has a battery.
 - `keyboard.go`: keyboard navigation, global hotkeys (`RegisterHotKey`), the display selection and the brightness steps.
-- `mic.go`: the microphone mute lock (button and 1.5 s guard). The microphone level is never changed.
+- `mute.go`: the microphone privacy lock (mute and level 0 together, 1 s guard, lock saved in `settings.txt`). Speaker mute is in `main.go`, as in v1.4.5.
+- `diag.go`: event log (`events.log`), `diagnostics.txt`, Windows version, and the recent-events history used by `crash.log`.
 - `datafiles.go`: the files written to the data folder on every start (see below).
 - `app.rc`, `app.manifest`: version resource, icons (IDs 1 default, 2 Black Fading to White, 3 White Fading to Black, 4 Black Light), manifest.
 - `installer.nsi`, `README_body.txt`: the installer and the README copied next to the installed program.
@@ -39,6 +40,15 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 `%USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar`. Every start writes `settings.txt` (created when missing, updated on theme or language change), `SHA256SUMS.txt` (SHA-256 of the running `Lumistar.exe`), `README.txt`, `version.txt`, `install-path.txt`, `last-start.txt` and one line in `lumistar.log`. `brightness.log` (laptops only, when the built-in panel does not answer) and `crash.log` (after an unexpected error) appear only when needed.
 - Settings were moved from `%LOCALAPPDATA%\Lumistar` in 1.1.3; `migrateSettings()` copies them once.
 - The uninstaller does not delete this folder.
+
+## Debugging from logs
+When a user reports a bug, ask for these files from the data folder (`%USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar`):
+- `events.log`: every start, button press, shortcut, mute lock change and audio error, with time and error code (`0x...`).
+- `crash.log`: the panic, its stack trace and the last 80 events, written after an unexpected error.
+- `diagnostics.txt` and `version.txt`: Windows and Go versions, the build, and the folders.
+- `settings.txt`: theme, language and active mute locks.
+- `brightness.log` (laptops): why the built-in panel slider did not work.
+Use the error codes to find the failing call. `0x80070005` is access denied, `0x80004005` is a general failure.
 
 ## Open issues
 1. **Built-in laptop brightness.** It was reported not to change on at least one laptop (on v1.0.0, and on a test build tried on a friend's laptop). Next step: get `brightness.log` from that laptop and fix the step that fails (`CoCreateInstance`, `ConnectServer`, `ExecQuery` or `WmiSetBrightness`). Do not guess at fixes without this file. On a desktop there is no built-in panel and no `brightness.log` entry is written.
