@@ -101,7 +101,8 @@ var (
 
 // call runs a Win32 function. A function the running Windows does not have returns 0 instead of crashing.
 func call(p *syscall.LazyProc, a ...uintptr) uintptr {
-	if p.Find() != nil {
+	if err := p.Find(); err != nil {
+		diagLog("ERROR", "system", "%s is not available: %v", p.Name, err)
 		return 0
 	}
 	r, _, _ := p.Call(a...)
@@ -261,22 +262,47 @@ func loadTheme() {
 }
 
 // saveTheme writes both settings (theme and language) to settings.txt.
-func saveTheme(_ bool) {
+func saveTheme() {
 	t := "theme=" + themeKeys[theme] + "\r\n"
 	t += "language=" + langs[lang].code + "\r\n"
 	t += muteLockLines()
-	os.MkdirAll(filepath.Dir(settingsPath()), 0o755)
-	os.WriteFile(settingsPath(), []byte(t), 0o644)
+	if err := os.MkdirAll(filepath.Dir(settingsPath()), 0o755); err != nil {
+		diagLog("ERROR", "settings", "cannot create the data folder: %v", err)
+		return
+	}
+	if err := os.WriteFile(settingsPath(), []byte(t), 0o644); err != nil {
+		diagLog("ERROR", "settings", "cannot save settings.txt: %v", err)
+	}
 }
 
 var busy int32
 
+// refreshMu guards the refresh requests that arrive while a refresh is running.
+var (
+	refreshMu         sync.Mutex
+	refreshWanted     bool
+	refreshWantedFull bool
+)
+
 func refresh(full bool) {
 	if !atomic.CompareAndSwapInt32(&busy, 0, 1) {
+		refreshMu.Lock()
+		refreshWanted = true
+		refreshWantedFull = refreshWantedFull || full
+		refreshMu.Unlock()
 		return
 	}
 	go func() {
-		defer atomic.StoreInt32(&busy, 0)
+		defer func() {
+			atomic.StoreInt32(&busy, 0)
+			refreshMu.Lock()
+			again, againFull := refreshWanted, refreshWantedFull
+			refreshWanted, refreshWantedFull = false, false
+			refreshMu.Unlock()
+			if again {
+				refresh(againFull)
+			}
+		}()
 		defer guard()
 		if full {
 			enumerateDisplays()
@@ -284,13 +310,16 @@ func refresh(full bool) {
 			readValues()
 		}
 		v, m := getVolume()
-		mm, _ := getMic()
+		mm, mok := getMic()
 		a := autostart
 		if full {
 			a = autostartOn()
 		}
 		mu.Lock()
-		vol, muted, autostart, loaded, micMuted = v, m, a, true, mm
+		vol, muted, autostart, loaded = v, m, a, true
+		if mok {
+			micMuted = mm
+		}
 		mu.Unlock()
 		call(pPostMessage, hwnd, wmDone, 0, 0)
 	}()
@@ -1069,6 +1098,7 @@ func activate(it item) {
 		go func() {
 			defer guard()
 			setMute(m)
+			refresh(false)
 		}()
 		if m {
 			lockMic() // muting the speakers also mutes the microphone
@@ -1887,7 +1917,7 @@ func selectLang(id string) {
 	mu.Lock()
 	lang = i // the language page stays open until Esc, a click elsewhere or Back
 	mu.Unlock()
-	saveTheme(false)
+	saveTheme()
 	relayout()
 }
 
@@ -2151,7 +2181,7 @@ func setTheme(t int) {
 	theme = t
 	light = themeIsLight(t)
 	mu.Unlock()
-	saveTheme(light)
+	saveTheme()
 	setTrayIcon(t)
 	relayout()
 }
@@ -2237,7 +2267,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.5.3"
+const releaseText = "v1.5.4"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)
@@ -2286,7 +2316,11 @@ func itemFont(it item) uintptr {
 
 // dataDir is where every Lumistar file lives: %USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar.
 func dataDir() string {
-	return filepath.Join(os.Getenv("USERPROFILE"), "AppData", "LocalLow", "fuwifur", "Lumistar")
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = os.TempDir()
+	}
+	return filepath.Join(home, "AppData", "LocalLow", "fuwifur", "Lumistar")
 }
 
 func settingsPath() string {

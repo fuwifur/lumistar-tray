@@ -1,26 +1,24 @@
 # Changelog
 
-## v1.5.3
-
-Changes since v1.5.2.
-
-- Fixed: the microphone button did not reliably mute or unmute the microphone. It now decides from the device's real mute state and the lock.
-- Muting the speakers also locks the microphone (muted, level 0). Unmuting the speakers does not unmute the microphone; press the microphone button to unmute it (level 100).
-- Speaker mute otherwise works as in v1.4.5 and does not change the speaker volume.
-
-## v1.5.2
+## v1.5.4
 
 Changes since v1.4.5.
 
-- Microphone privacy lock: pressing the microphone button mutes the microphone and sets its level to 0 at once. Pressing it again unmutes it and sets the level to 100.
+- Microphone privacy lock: the microphone button mutes the microphone and sets its level to 0 at once. Pressing it again unmutes it and sets the level to 100.
 - While Lumistar runs, the microphone is checked every second. If something else unmutes it or raises its level, Lumistar mutes it and sets it to 0 again.
 - The microphone lock is saved in `settings.txt` and applied again after a restart. It works only while Lumistar runs.
-- The speaker mute button works as in v1.4.5. The speaker volume is not changed.
+- Muting the speakers also locks the microphone. Unmuting the speakers does not unmute the microphone; press the microphone button to unmute it.
+- The speaker mute button otherwise works as in v1.4.5 and does not change the speaker volume.
+- Fixed: the panel now shows the real microphone state after every mute change. Before, it could show the old state until the next refresh, which made the microphone button need two clicks.
 - Diagnostics: `events.log` records starts, button presses, shortcuts, lock changes and audio errors, with time and error codes. Repeated messages are written at most once a minute.
 - Diagnostics: `diagnostics.txt` is rewritten at each start with the Windows version, the Go version and the folders.
 - Diagnostics: `crash.log` includes the last 80 events before the error.
 - A keyboard shortcut that another program already uses is logged instead of failing silently.
-- Removed unused code.
+- Removed unused code: an unused parameter of the settings writer.
+- Hardening: settings and data-file write errors are logged instead of ignored.
+- Hardening: the data folder comes from the user's home folder, with a fallback if it is unavailable.
+- Hardening: a missing Windows function is logged instead of silently treated as success.
+- Hardening: the microphone state in the panel is kept when a read fails.
 
 ## v1.4.5
 

@@ -19,7 +19,7 @@ func ensureDataFiles() {
 		return
 	}
 	if _, err := os.Stat(settingsPath()); err != nil {
-		saveTheme(false)
+		saveTheme()
 	}
 	writeDataFile("SHA256SUMS.txt", programChecksum())
 	writeDataFile("README.txt", strings.ReplaceAll(dataReadme, "\n", "\r\n"))
@@ -34,7 +34,9 @@ func writeDataFile(name, content string) {
 	if content == "" {
 		return
 	}
-	os.WriteFile(filepath.Join(dataDir(), name), []byte(content), 0o644)
+	if err := os.WriteFile(filepath.Join(dataDir(), name), []byte(content), 0o644); err != nil {
+		diagLog("WARN", "data", "cannot write %s: %v", name, err)
+	}
 }
 
 // versionInfo describes the build: the release, the Go version and the target.

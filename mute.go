@@ -101,7 +101,8 @@ func toggleMic() {
 				diagLog("ERROR", "lock", "microphone could not be muted")
 			}
 		})
-		saveTheme(false)
+		saveTheme()
+		refresh(false)
 	}()
 }
 
@@ -114,7 +115,8 @@ func lockMic() {
 				diagLog("INFO", "lock", "microphone locked with the speakers")
 			}
 		})
-		saveTheme(false)
+		saveTheme()
+		refresh(false)
 	}()
 }
 
