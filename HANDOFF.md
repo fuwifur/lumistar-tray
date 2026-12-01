@@ -3,7 +3,7 @@
 Read this file first, then `CHANGELOG.md` and `README.md`.
 
 ## Current state
-- Version: **v1.5.2** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
+- Version: **v1.5.3** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
 - Tags (`v1.x.y`) are created by the maintainer after the code is committed. CI builds `Lumistar.exe` and `Lumistar-Setup.exe` from the tag and attaches them with `SHA256SUMS.txt`.
 - The program is Go (standard library only), a Windows resource file and an NSIS installer.
 
@@ -27,7 +27,7 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 - `main.go`: the whole UI, Win32 calls, themes, the language table (`langs`, `strs`), the help page, settings, the release line. Text shown to users lives in `strs`, one column per language; the last column is `enus`. Missing entries fall back to Russian for the languages in `russianFallback`, otherwise to English.
 - `internal_display.go`: built-in brightness through WMI (`ROOT\WMI`) via COM, plus `brightLog` for diagnostics. A failure is written to `brightness.log` only on a PC that has a battery.
 - `keyboard.go`: keyboard navigation, global hotkeys (`RegisterHotKey`), the display selection and the brightness steps.
-- `mute.go`: the microphone privacy lock (mute and level 0 together, 1 s guard, lock saved in `settings.txt`). Speaker mute is in `main.go`, as in v1.4.5.
+- `mute.go`: the microphone lock (button toggle, lock when the speakers are muted, 1 s guard, lock saved in `settings.txt`). Speaker mute itself is in `main.go`.
 - `diag.go`: event log (`events.log`), `diagnostics.txt`, Windows version, and the recent-events history used by `crash.log`.
 - `datafiles.go`: the files written to the data folder on every start (see below).
 - `app.rc`, `app.manifest`: version resource, icons (IDs 1 default, 2 Black Fading to White, 3 White Fading to Black, 4 Black Light), manifest.

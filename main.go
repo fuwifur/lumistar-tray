@@ -1070,6 +1070,9 @@ func activate(it item) {
 			defer guard()
 			setMute(m)
 		}()
+		if m {
+			lockMic() // muting the speakers also mutes the microphone
+		}
 	case strings.HasPrefix(it.id, "pb") || strings.HasPrefix(it.id, "pv"):
 		applyPreset(it.id)
 	case it.id == "help" || it.id == "back":
@@ -2234,7 +2237,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.5.2"
+const releaseText = "v1.5.3"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)

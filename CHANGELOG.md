@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.3
+
+Changes since v1.5.2.
+
+- Fixed: the microphone button did not reliably mute or unmute the microphone. It now decides from the device's real mute state and the lock.
+- Muting the speakers also locks the microphone (muted, level 0). Unmuting the speakers does not unmute the microphone; press the microphone button to unmute it (level 100).
+- Speaker mute otherwise works as in v1.4.5 and does not change the speaker volume.
+
 ## v1.5.2
 
 Changes since v1.4.5.

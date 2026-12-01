@@ -5,13 +5,15 @@ import (
 	"time"
 )
 
-// Microphone privacy lock.
+// Microphone lock.
 //
-// The microphone button mutes the microphone and sets its level to 0 in one step. While Lumistar runs, the
-// guard checks the microphone every second and mutes it again, and lowers it to 0 again, if anything else
-// changed it. Pressing the button again unmutes it and sets its level to 100. The lock is saved in
-// settings.txt and applied again after a restart. Only integer COM calls are used (mute flag and volume
-// steps), so the level is set exactly.
+// The microphone button toggles the microphone: it mutes it and sets its level to 0 at once, or unmutes it
+// and sets its level to 100. Muting the speakers also locks the microphone; unmuting the speakers does not
+// unlock it. While Lumistar runs, the guard checks the locked microphone every second and mutes it and sets
+// it to 0 again if anything else changed it. The lock is saved in settings.txt and applied after a restart.
+// Only integer COM calls are used (mute flag and volume steps), so the level is set exactly.
+//
+// Every change runs on the audio thread (audioDoFlow), one call at a time, so the guard cannot interleave.
 
 var micLocked bool // true while Lumistar holds the microphone muted at 0
 
@@ -59,52 +61,59 @@ func stepTo(ep uintptr, last bool) {
 	}
 }
 
-// toggleMic is the microphone button: it locks the microphone when it is open and unlocks it when it is muted.
-func toggleMic() {
-	mu.Lock()
-	cur := micMuted
-	mu.Unlock()
-	if cur {
-		unlockMic()
-	} else {
-		lockMic()
+// lockMicEndpoint mutes the microphone and sets its level to 0. It runs on the audio thread.
+func lockMicEndpoint(ep uintptr) bool {
+	if !setMuteOn(ep, true) {
+		return false
 	}
+	stepTo(ep, false)
+	mu.Lock()
+	micLocked, micMuted = true, true
+	mu.Unlock()
+	return true
 }
 
-func lockMic() {
+// unlockMicEndpoint unmutes the microphone and sets its level to 100. It runs on the audio thread.
+func unlockMicEndpoint(ep uintptr) {
+	mu.Lock()
+	micLocked, micMuted = false, false
+	mu.Unlock()
+	setMuteOn(ep, false)
+	stepTo(ep, true)
+}
+
+// toggleMic is the microphone button. It decides from the device's real mute state and the lock.
+func toggleMic() {
 	go func() {
 		defer guard()
-		locked := false
 		audioDoFlow(1, func(ep uintptr) {
-			if !setMuteOn(ep, true) {
-				return
-			}
-			stepTo(ep, false)
+			var m int32
+			vcall(ep, 15, ptr(&m)) // IAudioEndpointVolume::GetMute
 			mu.Lock()
-			micLocked, micMuted = true, true
+			locked := micLocked
 			mu.Unlock()
-			locked = true
+			if m != 0 || locked {
+				unlockMicEndpoint(ep)
+				diagLog("INFO", "lock", "microphone unmuted and set to 100")
+			} else if lockMicEndpoint(ep) {
+				diagLog("INFO", "lock", "microphone muted and set to 0")
+			} else {
+				diagLog("ERROR", "lock", "microphone could not be muted")
+			}
 		})
-		if !locked {
-			diagLog("ERROR", "lock", "microphone could not be muted; the lock was not set")
-			return
-		}
-		diagLog("INFO", "lock", "microphone muted and set to 0")
 		saveTheme(false)
 	}()
 }
 
-func unlockMic() {
-	mu.Lock()
-	micLocked, micMuted = false, false
-	mu.Unlock()
+// lockMic locks the microphone without the button, used when the speakers are muted.
+func lockMic() {
 	go func() {
 		defer guard()
 		audioDoFlow(1, func(ep uintptr) {
-			setMuteOn(ep, false)
-			stepTo(ep, true)
+			if lockMicEndpoint(ep) {
+				diagLog("INFO", "lock", "microphone locked with the speakers")
+			}
 		})
-		diagLog("INFO", "lock", "microphone unmuted and set to 100")
 		saveTheme(false)
 	}()
 }

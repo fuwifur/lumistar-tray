@@ -9,7 +9,7 @@
 - Opens Windows pages or tools only when you press their button: Sound settings (`ms-settings:sound`) and the screenshot overlay (`ms-screenclip:`). The Help page's links open in your browser.
 - Optionally writes a `Lumistar` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` when "Launch at start-up" is on, and removes it when it is off.
 - Stores its data (settings, logs) only in `%USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar`.
-- Mutes the default microphone and sets its level to 0 when you press its button. While Lumistar runs, it checks the microphone every second and mutes it again if something else changed it. The lock is stored in `settings.txt`.
+- Mutes the default microphone and sets its level to 0 when you press its button or mute the speakers. While Lumistar runs, it checks the microphone every second and mutes it again if something else changed it. The lock is stored in `settings.txt`.
 - Writes diagnostic logs (`events.log`, `crash.log`, `diagnostics.txt`) to the data folder. They stay on this PC, and nothing is sent anywhere.
 - Reads its own `Lumistar.exe` once per start to compute its SHA-256 value, which it writes to `SHA256SUMS.txt` in the data folder. The value is not sent anywhere.
 

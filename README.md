@@ -17,7 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Go-00ADD8">
 </p>
 
-**Current version: v1.5.2**
+**Current version: v1.5.3**
 
 Lumistar is a lightweight alternative to [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray). It lives in the system tray, opens a small panel with one click, and stays out of your taskbar. It is written in Go with the standard library only, so the program is a single small `.exe`.
 
@@ -25,8 +25,8 @@ Lumistar is a lightweight alternative to [Twinkle Tray](https://github.com/xande
 
 - **Brightness** for every display: one slider per screen and 10 to 100 preset buttons. A display selector (`All`, `1`, `2`, and so on) chooses which display the presets change. External monitors use DDC/CI. Laptop built-in panels use WMI.
 - **Volume** with a master slider, 10 to 100 presets, and mute.
-- **Speaker mute:** works as in v1.4.5. The speaker volume is not changed.
-- **Microphone privacy lock:** pressing the microphone button mutes the microphone and sets its level to 0 at once. Pressing it again unmutes it and sets the level to 100. While Lumistar runs, it checks the microphone every second and mutes it and sets it to 0 again if anything else changes it. The lock is kept after a restart. It works only while Lumistar runs; enable **Launch at startup** to keep it running after you sign in.
+- **Speaker mute:** mutes the speakers. Muting the speakers also mutes the microphone and sets its level to 0. Unmuting the speakers does not unmute the microphone; press the microphone button to unmute it.
+- **Microphone button:** mutes the microphone and sets its level to 0, or unmutes it and sets the level to 100. While Lumistar runs, it checks the microphone every second and mutes it and sets it to 0 again if something else changes it. The lock is kept after a restart and works only while Lumistar runs.
 - **Keyboard navigation:** Tab and Shift+Tab (or Up and Down) move between controls, Left and Right change a slider, and Enter or Space presses a button.
 - **Global hotkeys:** Ctrl+Alt+Up and Ctrl+Alt+Down change the brightness by 10, and Ctrl+Alt+M mutes or unmutes the speakers.
 - **Themes:** Default, Light, Black Fading to White, White Fading to Black and Black Light. Each theme has its own tray icon, and the panel logo matches the tray icon.
