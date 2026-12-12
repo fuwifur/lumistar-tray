@@ -3,7 +3,7 @@
 Read this file first, then `CHANGELOG.md` and `README.md`.
 
 ## Current state
-- Version: **v1.5.4** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
+- Version: **v1.5.6** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
 - Tags (`v1.x.y`) are created by the maintainer after the code is committed. CI builds `Lumistar.exe` and `Lumistar-Setup.exe` from the tag and attaches them with `SHA256SUMS.txt`.
 - The program is Go (standard library only), a Windows resource file and an NSIS installer.
 
@@ -19,9 +19,8 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 - Wine (9.0, Xvfb) was used for smoke tests on Linux only. Wine has no WMI brightness provider, so the built-in brightness does nothing there.
 
 ## Build
-- Windows: `powershell -ExecutionPolicy Bypass -File build.ps1` (needs Go, NSIS, MinGW `windres`).
-- Linux cross-build: `./build.sh` (needs `golang`, `nsis`, MinGW binutils). `build.sh` uses `pp.sh` as the `windres` preprocessor.
-- CI: `.github/workflows/build.yml` runs on `v*` tags, builds with `build.ps1`, writes `SHA256SUMS.txt`, and publishes the release.
+- Windows and Linux cross-build: `go run ./tools/build` (needs Go, NSIS `makensis`, MinGW `windres`; set `WINDRES` or `MAKENSIS` if they are not on PATH).
+- CI: `.github/workflows/build.yml` runs `go run ./tools/build` and publishes the release on `v*` tags.
 
 ## Source map
 - `main.go`: the whole UI, Win32 calls, themes, the language table (`langs`, `strs`), the help page, settings, the release line. Text shown to users lives in `strs`, one column per language; the last column is `enus`. Missing entries fall back to Russian for the languages in `russianFallback`, otherwise to English.
@@ -32,8 +31,7 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 - `datafiles.go`: the files written to the data folder on every start (see below).
 - `app.rc`, `app.manifest`: version resource, icons (IDs 1 default, 2 Black Fading to White, 3 White Fading to Black, 4 Black Light), manifest.
 - `installer.nsi`, `README_body.txt`: the installer and the README copied next to the installed program.
-- `make_icons.py`, `*.raw`, `*.ico`: generated artwork (star, Claude and GitHub logos, flags, tray icons).
-- `pp.sh`: preprocessor wrapper for `windres`, used by `build.sh`.
+- `*.raw`, `*.ico`, `docs/logo.png`: artwork, committed as source assets (the old Python generator was removed).
 - `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `ACCESSIBILITY.md`, `CODE_OF_CONDUCT.md`, `.github/`: documentation and GitHub templates.
 
 ## Where user data lives
@@ -67,7 +65,5 @@ Code bytes only; documentation and binary assets are excluded: Go 91.48%, NSIS 4
 - Bump the version in every file listed under "Current state" together.
 
 ## Known open items (verify on real hardware)
-- `setVolume` passes a float in an integer register. On x64 Windows a float argument belongs in an XMM register, so the speaker slider value may not be applied correctly. Verify the slider on real hardware. The fix is an assembly trampoline or the step-based method used for the microphone.
 - `vcall` converts COM object addresses to pointers, so `go vet` reports "possible misuse of unsafe.Pointer" at those lines. The pattern is the usual COM vtable call. It is safe in practice because vtables live in system DLLs, not in the Go heap.
-- `theme` and `lang` are read by the settings writer without the `mu` lock. They are written only from the UI thread, so the practical risk is low.
 - The audio code has no automated tests. All microphone and speaker behavior must be tested on Windows.

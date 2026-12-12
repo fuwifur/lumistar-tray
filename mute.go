@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"strings"
 	"time"
 )
@@ -41,16 +42,13 @@ func setMuteOn(ep uintptr, on bool) bool {
 	return true
 }
 
-// stepTo moves the volume one step at a time to step 0, or to the last step when last is true.
-func stepTo(ep uintptr, last bool) {
+// stepToIndex moves the volume one step at a time to target, a step index from 0 to count-1.
+func stepToIndex(ep uintptr, target int) {
 	cur, count, ok := stepInfo(ep)
 	if !ok {
 		return
 	}
-	target := 0
-	if last {
-		target = count - 1
-	}
+	target = min(max(target, 0), count-1)
 	for i := 0; i < count && cur != target; i++ {
 		if cur < target {
 			vcall(ep, 17, 0) // VolumeStepUp
@@ -59,6 +57,29 @@ func stepTo(ep uintptr, last bool) {
 		}
 		cur, _, _ = stepInfo(ep)
 	}
+}
+
+// stepTo moves the volume to step 0, or to the last step when last is true.
+func stepTo(ep uintptr, last bool) {
+	_, count, ok := stepInfo(ep)
+	if !ok {
+		return
+	}
+	target := 0
+	if last {
+		target = count - 1
+	}
+	stepToIndex(ep, target)
+}
+
+// setSpeakerPercent sets a level from 0 to 100 as the nearest volume step.
+func setSpeakerPercent(ep uintptr, percent int) {
+	_, count, ok := stepInfo(ep)
+	if !ok {
+		return
+	}
+	percent = min(max(percent, 0), 100)
+	stepToIndex(ep, int(math.Round(float64(percent)*float64(count-1)/100)))
 }
 
 // lockMicEndpoint mutes the microphone and sets its level to 0. It runs on the audio thread.

@@ -25,20 +25,13 @@ jobs:
         run: choco install nsis mingw -y --no-progress
 
       - name: Print tool versions
-        shell: pwsh
         run: |
           go version
-          try { makensis -VERSION } catch { 'makensis not on PATH' }
-          try { windres --version | Select-Object -First 1 } catch { 'windres not on PATH' }
+          makensis -VERSION
+          windres --version
 
       - name: Build
-        shell: pwsh
-        run: ./build.ps1
-
-      - name: Write SHA256SUMS
-        shell: pwsh
-        run: |
-          Get-FileHash Lumistar.exe, Lumistar-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content -Encoding ascii SHA256SUMS.txt
+        run: go run ./tools/build
 
       - uses: actions/upload-artifact@v7
         with:

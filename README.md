@@ -17,7 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Go-00ADD8">
 </p>
 
-**Current version: v1.5.4**
+**Current version: v1.5.6**
 
 Lumistar is a lightweight alternative to [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray). It lives in the system tray, opens a small panel with one click, and stays out of your taskbar. It is written in Go with the standard library only, so the program is a single small `.exe`.
 
@@ -62,7 +62,7 @@ The uninstaller keeps this folder. Delete it yourself to remove all of Lumistar'
 ## Build from source (Windows 10 or 11)
 
 1. Install [Go](https://go.dev), then run `choco install nsis mingw -y`. NSIS builds the installer. MinGW's `windres` embeds the icons, the version information and the manifest.
-2. In the project folder, run `powershell -ExecutionPolicy Bypass -File build.ps1`.
+2. In the project folder, run `go run ./tools/build`.
 
 The release build uses the newest stable Go (`go version` should show the current release). You get `Lumistar.exe` and `Lumistar-Setup.exe`. Every push of a `v*` tag runs the same build on GitHub Actions and attaches both files and `SHA256SUMS.txt` to the release. To check a download, run `Get-FileHash Lumistar-Setup.exe -Algorithm SHA256`.
 

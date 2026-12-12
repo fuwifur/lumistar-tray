@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.5.6
+
+Changes since v1.5.4.
+
+- Build: `build.ps1`, `build.sh`, `pp.sh` and the Python icon generator were replaced by one Go build tool, `go run ./tools/build`. It compiles the resources, the program and the installer, and writes `SHA256SUMS.txt`.
+- The Windows build no longer needs PowerShell, a shell or Python. Go is the main language; NSIS (installer script), GitHub Actions YAML and resource files remain because they have no Go equivalent.
+- CodeQL analyzes Go and GitHub Actions only.
+- Removed the stale `.gitignore` entry for Python cache files.
+- The `windres` preprocessor wrapper was removed because `app.rc` has no `#include` lines.
+- Fixed: the speaker volume is set with the device volume steps (integer COM calls only). The old call passed a float as an integer argument, which can set the wrong level on x64 Windows.
+- Fixed: the theme and language values are guarded by a lock, because the settings writer runs on other threads.
+
 ## v1.5.4
 
 Changes since v1.4.5.

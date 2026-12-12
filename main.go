@@ -251,20 +251,26 @@ func loadTheme() {
 	migrateSettings()
 	b, _ := os.ReadFile(settingsPath())
 	text := string(b)
+	settingsMu.Lock()
 	theme = themeFromText(text)
+	settingsMu.Unlock()
 	loadMuteLocks(text)
 	light = themeIsLight(theme)
 	for i, l := range langs {
 		if strings.Contains(text, "language="+l.code+"\r") || strings.Contains(text, "language="+l.code+"\n") {
+			settingsMu.Lock()
 			lang = i
+			settingsMu.Unlock()
 		}
 	}
 }
 
 // saveTheme writes both settings (theme and language) to settings.txt.
 func saveTheme() {
+	settingsMu.RLock()
 	t := "theme=" + themeKeys[theme] + "\r\n"
 	t += "language=" + langs[lang].code + "\r\n"
+	settingsMu.RUnlock()
 	t += muteLockLines()
 	if err := os.MkdirAll(filepath.Dir(settingsPath()), 0o755); err != nil {
 		diagLog("ERROR", "settings", "cannot create the data folder: %v", err)
@@ -276,6 +282,9 @@ func saveTheme() {
 }
 
 var busy int32
+
+// settingsMu guards theme and lang, which the settings writer reads on other goroutines.
+var settingsMu sync.RWMutex
 
 // refreshMu guards the refresh requests that arrive while a refresh is running.
 var (
@@ -1396,8 +1405,9 @@ func setMute(m bool) {
 	})
 }
 
+// setVolume sets the speaker level (0-100) with the device volume steps, which use integer COM calls only.
 func setVolume(v int) {
-	audioDo(func(ep uintptr) { vcall(ep, 7, uintptr(math.Float32bits(float32(v)/100)), 0) })
+	audioDo(func(ep uintptr) { setSpeakerPercent(ep, v) })
 }
 
 // ---------------------------------------------------------------- start-up
@@ -1915,7 +1925,9 @@ func selectLang(id string) {
 		return
 	}
 	mu.Lock()
+	settingsMu.Lock()
 	lang = i // the language page stays open until Esc, a click elsewhere or Back
+	settingsMu.Unlock()
 	mu.Unlock()
 	saveTheme()
 	relayout()
@@ -2178,7 +2190,9 @@ func themeIsLight(t int) bool { return t == 1 || t == 4 }
 // setTheme switches the palette, the tray icon and the logo colour, and keeps the themes list open.
 func setTheme(t int) {
 	mu.Lock()
+	settingsMu.Lock()
 	theme = t
+	settingsMu.Unlock()
 	light = themeIsLight(t)
 	mu.Unlock()
 	saveTheme()
@@ -2267,7 +2281,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.5.4"
+const releaseText = "v1.5.6"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)
