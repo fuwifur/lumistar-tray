@@ -24,11 +24,8 @@ jobs:
       - name: Install NSIS and MinGW (windres)
         run: choco install nsis mingw -y --no-progress
 
-      - name: Print tool versions
-        run: |
-          go version
-          makensis -VERSION
-          windres --version
+      - name: Print Go version
+        run: go version
 
       - name: Build
         run: go run ./tools/build

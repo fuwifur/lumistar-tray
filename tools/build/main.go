@@ -20,6 +20,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 )
 
 const (
@@ -42,7 +43,11 @@ func build() error {
 		return errors.New("run this tool from the repository root")
 	}
 
-	if err := run(exec.Command(envOr("WINDRES", "windres"), "-O", "coff", "-i", "app.rc", "-o", resourceFile)); err != nil {
+	windres, err := findTool("WINDRES", "windres", mingwDirs())
+	if err != nil {
+		return err
+	}
+	if err := run(exec.Command(windres, "-O", "coff", "-i", "app.rc", "-o", resourceFile)); err != nil {
 		return fmt.Errorf("compiling app.rc: %w", err)
 	}
 
@@ -57,7 +62,11 @@ func build() error {
 		return err
 	}
 
-	if err := run(exec.Command(envOr("MAKENSIS", "makensis"), "-V1", "installer.nsi")); err != nil {
+	makensis, err := findTool("MAKENSIS", "makensis", nsisDirs())
+	if err != nil {
+		return err
+	}
+	if err := run(exec.Command(makensis, "-V1", "installer.nsi")); err != nil {
 		return fmt.Errorf("building the installer: %w", err)
 	}
 
@@ -97,9 +106,41 @@ func run(cmd *exec.Cmd) error {
 	return cmd.Run()
 }
 
-func envOr(name, fallback string) string {
-	if value := os.Getenv(name); value != "" {
-		return value
+// findTool returns the path of a build tool. It checks, in order: the environment variable,
+// PATH, then the folders where the Chocolatey packages usually install the tool.
+func findTool(envName, exe string, fallbackDirs []string) (string, error) {
+	if path := os.Getenv(envName); path != "" {
+		return path, nil
 	}
-	return fallback
+	if path, err := exec.LookPath(exe); err == nil {
+		return path, nil
+	}
+	for _, dir := range fallbackDirs {
+		path := filepath.Join(dir, exe)
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("%s not found: add it to PATH or set %s", exe, envName)
+}
+
+func nsisDirs() []string {
+	return []string{
+		filepath.Join(programFilesX86(), "NSIS"),
+		`C:\Program Files (x86)\NSIS`,
+	}
+}
+
+func mingwDirs() []string {
+	return []string{
+		`C:\ProgramData\mingw64\mingw64\bin`,
+		`C:\ProgramData\chocolatey\lib\mingw\tools\install\mingw64\bin`,
+	}
+}
+
+func programFilesX86() string {
+	if dir := os.Getenv("ProgramFiles(x86)"); dir != "" {
+		return dir
+	}
+	return `C:\Program Files (x86)`
 }
