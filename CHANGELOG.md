@@ -1,11 +1,13 @@
 # Changelog
 
-## v1.5.7
+## v1.5.9
 
-Changes since v1.5.4.
+Changes since v1.5.4. v1.5.7 and v1.5.8 were tagged for CI fixes but never released, so their changes are listed here.
 
 - Fixed: the Windows build could not find `makensis` on GitHub Actions, because Chocolatey does not add NSIS to PATH. The build tool now checks the environment variable, PATH, then the usual install folders.
 - Removed the build step that printed the NSIS and MinGW versions, since it failed before the build started.
+- CI: a step now locates `makensis.exe` and `windres.exe` after installation and passes their full paths to the build tool through the `MAKENSIS` and `WINDRES` environment variables. This no longer depends on PATH or on a guessed install folder.
+- `*.zip` is ignored, so source archives are not committed by mistake.
 
 - Build: `build.ps1`, `build.sh`, `pp.sh` and the Python icon generator were replaced by one Go build tool, `go run ./tools/build`. It compiles the resources, the program and the installer, and writes `SHA256SUMS.txt`.
 - The Windows build no longer needs PowerShell, a shell or Python. Go is the main language; NSIS (installer script), GitHub Actions YAML and resource files remain because they have no Go equivalent.

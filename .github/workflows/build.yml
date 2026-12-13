@@ -24,6 +24,19 @@ jobs:
       - name: Install NSIS and MinGW (windres)
         run: choco install nsis mingw -y --no-progress
 
+      - name: Locate makensis and windres
+        shell: cmd
+        run: |
+          for /f "delims=" %%F in ('where /r "C:\Program Files" makensis.exe 2^>nul') do set "NSIS_PATH=%%F"
+          for /f "delims=" %%F in ('where /r "C:\Program Files (x86)" makensis.exe 2^>nul') do set "NSIS_PATH=%%F"
+          for /f "delims=" %%F in ('where /r "C:\ProgramData" windres.exe 2^>nul') do set "WINDRES_PATH=%%F"
+          if not defined NSIS_PATH (echo makensis.exe not found & exit /b 1)
+          if not defined WINDRES_PATH (echo windres.exe not found & exit /b 1)
+          echo Found makensis: %NSIS_PATH%
+          echo Found windres: %WINDRES_PATH%
+          echo MAKENSIS=%NSIS_PATH%>> "%GITHUB_ENV%"
+          echo WINDRES=%WINDRES_PATH%>> "%GITHUB_ENV%"
+
       - name: Print Go version
         run: go version
 
