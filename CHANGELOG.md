@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.5.10
+
+Changes since v1.5.9.
+
+- The microphone is muted at startup, whatever its state was, and the microphone button shows muted from then on.
+- The program never changes the microphone level, except to set it to 100 after the user unmutes it. The old lock that set the level to 0 is removed.
+- Clicking the muted microphone button unmutes it and sets its level to 100. Clicking an open one mutes it.
+- Muting the speakers mutes the microphone too, without changing its level.
+- The microphone lock is no longer saved in `settings.txt`, because the microphone is always muted at startup.
+
 ## v1.5.9
 
 Changes since v1.5.4. v1.5.7 and v1.5.8 were tagged for CI fixes but never released, so their changes are listed here.

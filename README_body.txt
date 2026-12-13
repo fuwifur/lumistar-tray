@@ -1,7 +1,7 @@
 LUMISTAR - README
 =================
 
-Version 1.5.9
+Version 1.5.10
 
 WHAT IS LUMISTAR?
 -----------------

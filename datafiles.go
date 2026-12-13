@@ -97,7 +97,7 @@ const dataReadme = `Lumistar data folder
 Lumistar creates this folder. The program does not need any of these files to run.
 Nothing in this folder is sent anywhere. Send these files yourself when you report a problem.
 
-settings.txt       Theme, language and the microphone lock, if one is active.
+settings.txt       Theme and language.
 SHA256SUMS.txt     SHA-256 value of the Lumistar.exe that last ran from this PC.
 README.txt         This file. It is rewritten each time Lumistar starts.
 version.txt        The Lumistar version and the build it was made with.

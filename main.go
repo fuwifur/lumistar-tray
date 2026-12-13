@@ -254,7 +254,6 @@ func loadTheme() {
 	settingsMu.Lock()
 	theme = themeFromText(text)
 	settingsMu.Unlock()
-	loadMuteLocks(text)
 	light = themeIsLight(theme)
 	for i, l := range langs {
 		if strings.Contains(text, "language="+l.code+"\r") || strings.Contains(text, "language="+l.code+"\n") {
@@ -271,7 +270,6 @@ func saveTheme() {
 	t := "theme=" + themeKeys[theme] + "\r\n"
 	t += "language=" + langs[lang].code + "\r\n"
 	settingsMu.RUnlock()
-	t += muteLockLines()
 	if err := os.MkdirAll(filepath.Dir(settingsPath()), 0o755); err != nil {
 		diagLog("ERROR", "settings", "cannot create the data folder: %v", err)
 		return
@@ -422,6 +420,7 @@ func main() {
 	call(pDwmAttr, hwnd, 33, ptr(&round), 4)
 	taskbarMsg = uint32(call(pRegMessage, strPtr("TaskbarCreated")))
 	registerHotkeys()
+	startMicLock()
 	go func() {
 		defer guard()
 		muteGuard()
@@ -2281,7 +2280,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.5.9"
+const releaseText = "v1.5.10"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)

@@ -2,21 +2,18 @@ package main
 
 import (
 	"math"
-	"strings"
 	"time"
 )
 
-// Microphone lock.
-//
-// The microphone button toggles the microphone: it mutes it and sets its level to 0 at once, or unmutes it
-// and sets its level to 100. Muting the speakers also locks the microphone; unmuting the speakers does not
-// unlock it. While Lumistar runs, the guard checks the locked microphone every second and mutes it and sets
-// it to 0 again if anything else changed it. The lock is saved in settings.txt and applied after a restart.
-// Only integer COM calls are used (mute flag and volume steps), so the level is set exactly.
+// Microphone rules. The program follows them everywhere:
+//   - At startup and whenever the speakers are muted, the microphone is muted.
+//   - The program never changes the microphone level, except to set it to 100 after the user unmutes it.
+//   - Only the microphone button unmutes the microphone. While Lumistar runs, a microphone that another
+//     program unmutes is muted again within one second.
 //
 // Every change runs on the audio thread (audioDoFlow), one call at a time, so the guard cannot interleave.
 
-var micLocked bool // true while Lumistar holds the microphone muted at 0
+var micLocked bool // true while Lumistar holds the microphone muted
 
 // stepInfo returns the current volume step and the number of steps of an endpoint.
 func stepInfo(ep uintptr) (cur, count int, ok bool) {
@@ -59,20 +56,7 @@ func stepToIndex(ep uintptr, target int) {
 	}
 }
 
-// stepTo moves the volume to step 0, or to the last step when last is true.
-func stepTo(ep uintptr, last bool) {
-	_, count, ok := stepInfo(ep)
-	if !ok {
-		return
-	}
-	target := 0
-	if last {
-		target = count - 1
-	}
-	stepToIndex(ep, target)
-}
-
-// setSpeakerPercent sets a level from 0 to 100 as the nearest volume step.
+// setSpeakerPercent sets a speaker level from 0 to 100 as the nearest volume step.
 func setSpeakerPercent(ep uintptr, percent int) {
 	_, count, ok := stepInfo(ep)
 	if !ok {
@@ -82,28 +66,42 @@ func setSpeakerPercent(ep uintptr, percent int) {
 	stepToIndex(ep, int(math.Round(float64(percent)*float64(count-1)/100)))
 }
 
-// lockMicEndpoint mutes the microphone and sets its level to 0. It runs on the audio thread.
+// setMicLevelMax sets the microphone level to 100 percent, the last volume step.
+func setMicLevelMax(ep uintptr) {
+	_, count, ok := stepInfo(ep)
+	if !ok {
+		diagLog("ERROR", "lock", "microphone level could not be set to 100")
+		return
+	}
+	stepToIndex(ep, count-1)
+}
+
+// startMicLock runs once at startup: the microphone is muted whatever its state was.
+func startMicLock() {
+	lockMic()
+}
+
+// lockMicEndpoint mutes the microphone. It does not change the level.
 func lockMicEndpoint(ep uintptr) bool {
 	if !setMuteOn(ep, true) {
 		return false
 	}
-	stepTo(ep, false)
 	mu.Lock()
 	micLocked, micMuted = true, true
 	mu.Unlock()
 	return true
 }
 
-// unlockMicEndpoint unmutes the microphone and sets its level to 100. It runs on the audio thread.
+// unlockMicEndpoint unmutes the microphone and sets its level to 100.
 func unlockMicEndpoint(ep uintptr) {
 	mu.Lock()
 	micLocked, micMuted = false, false
 	mu.Unlock()
 	setMuteOn(ep, false)
-	stepTo(ep, true)
+	setMicLevelMax(ep)
 }
 
-// toggleMic is the microphone button. It decides from the device's real mute state and the lock.
+// toggleMic is the microphone button. A muted microphone is unmuted and set to 100 percent; an open one is muted.
 func toggleMic() {
 	go func() {
 		defer guard()
@@ -115,33 +113,31 @@ func toggleMic() {
 			mu.Unlock()
 			if m != 0 || locked {
 				unlockMicEndpoint(ep)
-				diagLog("INFO", "lock", "microphone unmuted and set to 100")
+				diagLog("INFO", "lock", "microphone unmuted by the user and set to 100")
 			} else if lockMicEndpoint(ep) {
-				diagLog("INFO", "lock", "microphone muted and set to 0")
+				diagLog("INFO", "lock", "microphone muted")
 			} else {
 				diagLog("ERROR", "lock", "microphone could not be muted")
 			}
 		})
-		saveTheme()
 		refresh(false)
 	}()
 }
 
-// lockMic locks the microphone without the button, used when the speakers are muted.
+// lockMic mutes the microphone without the button: at startup, and when the speakers are muted.
 func lockMic() {
 	go func() {
 		defer guard()
 		audioDoFlow(1, func(ep uintptr) {
 			if lockMicEndpoint(ep) {
-				diagLog("INFO", "lock", "microphone locked with the speakers")
+				diagLog("INFO", "lock", "microphone muted")
 			}
 		})
-		saveTheme()
 		refresh(false)
 	}()
 }
 
-// muteGuard keeps the locked microphone muted at 0 while Lumistar runs.
+// muteGuard mutes the locked microphone again if another program unmutes it. It never changes the level.
 func muteGuard() {
 	for {
 		time.Sleep(time.Second)
@@ -151,6 +147,7 @@ func muteGuard() {
 		if !on {
 			continue
 		}
+		changed := false
 		audioDoFlow(1, func(ep uintptr) {
 			mu.Lock()
 			still := micLocked
@@ -161,35 +158,13 @@ func muteGuard() {
 			var m int32
 			vcall(ep, 15, ptr(&m)) // IAudioEndpointVolume::GetMute
 			if m == 0 {
-				diagLog("WARN", "guard", "microphone was unmuted by someone else; muting it again")
+				diagLog("WARN", "guard", "microphone was unmuted by another program; muting it again")
 				setMuteOn(ep, true)
-			}
-			if cur, _, ok := stepInfo(ep); ok && cur != 0 {
-				diagLog("WARN", "guard", "microphone level was raised to step %d; lowering it to 0", cur)
-				stepTo(ep, false)
+				changed = true
 			}
 		})
-	}
-}
-
-// muteLockLines returns the lock line for settings.txt.
-func muteLockLines() string {
-	mu.Lock()
-	defer mu.Unlock()
-	if micLocked {
-		return "miclock=1\r\n"
-	}
-	return ""
-}
-
-// loadMuteLocks reads the lock line of settings.txt. muteGuard applies it after the start.
-func loadMuteLocks(text string) {
-	for _, line := range strings.Split(text, "\n") {
-		if strings.TrimSpace(line) == "miclock=1" {
-			mu.Lock()
-			micLocked = true
-			mu.Unlock()
-			diagLog("INFO", "settings", "microphone lock restored from settings")
+		if changed {
+			refresh(false)
 		}
 	}
 }
