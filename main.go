@@ -2030,7 +2030,7 @@ func (p *painter) outlinePoly(s stroke, pts []point) {
 
 // mic draws a hollow outline microphone; when muted a line crosses it.
 func (p *painter) mic(r rect, col uint32, muted bool) {
-	pen := p.pen(col, 1.5*float64(scale)/100)
+	pen := p.pen(col, 1.0*float64(scale)/100)
 	cx, cy := int(r.l+r.r)/2, int(r.t+r.b)/2
 	w, h := px(7), px(11)
 	top := cy - px(8)
@@ -2158,7 +2158,7 @@ var (
 // outline draws a hollow symbol centred on (cx, cy). slash adds the muted line (top right to bottom left).
 func (p *painter) outline(icon, cx, cy int, col, bg uint32, slash bool) {
 	s := float64(scale) / 100
-	pen := p.pen(col, 1.5*s)
+	pen := p.pen(col, 1.0*s)
 	switch icon {
 	case 6: // speaker with sound waves, centred
 		ox := cx - px(1)
@@ -2314,7 +2314,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.6.2"
+const releaseText = "v1.6.3"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)

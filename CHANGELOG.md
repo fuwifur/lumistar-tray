@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.6.3
+
+Changes since v1.5.10. Earlier releases v1.5.4 to v1.6.2 were removed from GitHub, so their changes are listed here.
+
+- Icons: the outline strokes are thinner again (pen width 1.0 instead of 1.5 times the scale), closer to the v1.4.5 look. Check the icons on Windows.
+- Fixed: the GDI+ pen call passed its float width in the wrong register. Strokes are now filled outlines (`internal/geom`), with float coordinates in memory.
+- Fixed: a hotkey registration failure reports the error of that call.
+- Fixed: writes to `settings.txt` are serialized.
+- Files: the program writes only inside `%USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar`; every writer does nothing when that folder is unknown.
+- Build: the CI step that locates `makensis` and `windres` no longer uses parenthesised cmd blocks.
+- Build: program code is Go. `installer.nsi` is the only NSIS file. Resource source files (`app.rc`, `app.manifest`) and GitHub Actions YAML stay.
+
 ## v1.6.2
 
 Changes since v1.5.10. v1.6.0 and v1.6.1 were tagged but never released (the first was built from the wrong commit, the second failed in CI), so their changes are listed here.
