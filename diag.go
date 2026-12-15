@@ -46,9 +46,11 @@ func diagLog(level, area, format string, args ...any) {
 		repeats++
 		return
 	}
-	dir := dataDir()
-	os.MkdirAll(dir, 0o755)
-	p := filepath.Join(dir, "events.log")
+	p := dataFile("events.log")
+	if p == "" {
+		return
+	}
+	os.MkdirAll(filepath.Dir(p), 0o755)
 	if fi, err := os.Stat(p); err == nil && fi.Size() > eventsMaxBytes {
 		os.Rename(p, p+".old")
 	}

@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -34,7 +33,11 @@ func writeDataFile(name, content string) {
 	if content == "" {
 		return
 	}
-	if err := os.WriteFile(filepath.Join(dataDir(), name), []byte(content), 0o644); err != nil {
+	p := dataFile(name)
+	if p == "" {
+		return
+	}
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 		diagLog("WARN", "data", "cannot write %s: %v", name, err)
 	}
 }
@@ -78,7 +81,10 @@ func programChecksum() string {
 
 // startupLog adds one line per start. Past about 1 MB the file moves to lumistar.log.old, so only two copies exist.
 func startupLog() {
-	p := filepath.Join(dataDir(), "lumistar.log")
+	p := dataFile("lumistar.log")
+	if p == "" {
+		return
+	}
 	if fi, err := os.Stat(p); err == nil && fi.Size() > 1<<20 {
 		os.Rename(p, p+".old")
 	}

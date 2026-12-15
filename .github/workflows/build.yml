@@ -33,20 +33,21 @@ jobs:
           if not defined NSIS_PATH for /f "delims=" %%F in ('where makensis 2^>nul') do set "NSIS_PATH=%%F"
           if exist "C:\ProgramData\mingw64\mingw64\bin\windres.exe" set "WINDRES_PATH=C:\ProgramData\mingw64\mingw64\bin\windres.exe"
           if not defined WINDRES_PATH for /f "delims=" %%F in ('where windres 2^>nul') do set "WINDRES_PATH=%%F"
-          if not defined NSIS_PATH (
-            echo makensis.exe not found. Contents of Program Files (x86):
-            dir "C:\Program Files (x86)" /b
-            exit /b 1
-          )
-          if not defined WINDRES_PATH (
-            echo windres.exe not found. Contents of ProgramData:
-            dir "C:\ProgramData" /b
-            exit /b 1
-          )
+          if not defined NSIS_PATH goto nsis_missing
+          if not defined WINDRES_PATH goto windres_missing
           echo Found makensis: %NSIS_PATH%
           echo Found windres: %WINDRES_PATH%
           echo MAKENSIS=%NSIS_PATH%>> "%GITHUB_ENV%"
           echo WINDRES=%WINDRES_PATH%>> "%GITHUB_ENV%"
+          exit /b 0
+          :nsis_missing
+          echo makensis.exe not found. Contents of Program Files (x86):
+          dir "C:\Program Files (x86)" /b
+          exit /b 1
+          :windres_missing
+          echo windres.exe not found. Contents of ProgramData:
+          dir "C:\ProgramData" /b
+          exit /b 1
 
       - name: Print Go version
         run: go version

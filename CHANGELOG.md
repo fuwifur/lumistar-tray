@@ -1,15 +1,17 @@
 # Changelog
 
-## v1.6.1
+## v1.6.2
 
-Changes since v1.5.10. v1.6.0 was tagged on the wrong commit and was never released correctly, so its changes are listed here.
+Changes since v1.5.10. v1.6.0 and v1.6.1 were tagged but never released (the first was built from the wrong commit, the second failed in CI), so their changes are listed here.
 
 - Fixed: the GDI+ pen call passed its float width in the wrong register, so line widths could be wrong. Strokes are now filled outlines (`internal/geom`), with float coordinates in memory, so their widths are exact.
 - Fixed: a hotkey registration failure reports the error of that call, instead of reading the Windows error later.
 - Fixed: writes to `settings.txt` are serialized, so two saves cannot interleave.
-- Fixed: the version shown in the program and in the resources is v1.6.1.
+- Fixed: the version shown in the program and in the resources is v1.6.2.
+- Files: the program writes only inside `%USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar`. The temp-folder fallback is removed, and every writer does nothing when that folder is unknown.
 - Internal: outline geometry has unit tests (`go test ./internal/geom`).
 - Removed the unused GDI+ pen, outline and error-code bindings.
+- Build: fixed the CI step that locates `makensis` and `windres`; it failed on parenthesised cmd blocks.
 - Build: program code is Go. `installer.nsi` is the only NSIS file and produces `Lumistar-Setup.exe`. Resource source files (`app.rc`, `app.manifest`) and GitHub Actions YAML stay, because they use their own formats.
 
 - Fixed: the GDI+ pen call passed its float width in the wrong register, so line widths could be wrong. Strokes are now filled outlines (`internal/geom`), with float coordinates in memory, so their widths are exact.

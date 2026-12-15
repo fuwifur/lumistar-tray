@@ -285,11 +285,15 @@ func saveTheme() {
 	t := "theme=" + themeKeys[theme] + "\r\n"
 	t += "language=" + langs[lang].code + "\r\n"
 	settingsMu.RUnlock()
-	if err := os.MkdirAll(filepath.Dir(settingsPath()), 0o755); err != nil {
+	p := settingsPath()
+	if p == "" {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		diagLog("ERROR", "settings", "cannot create the data folder: %v", err)
 		return
 	}
-	if err := os.WriteFile(settingsPath(), []byte(t), 0o644); err != nil {
+	if err := os.WriteFile(p, []byte(t), 0o644); err != nil {
 		diagLog("ERROR", "settings", "cannot save settings.txt: %v", err)
 	}
 }
@@ -2130,9 +2134,12 @@ func guard() {
 
 func logPanic(r any) {
 	diagLog("ERROR", "crash", "panic: %v", r)
-	dir := dataDir()
-	os.MkdirAll(dir, 0o755)
-	f, err := os.OpenFile(filepath.Join(dir, "crash.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	p := dataFile("crash.log")
+	if p == "" {
+		return
+	}
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return
 	}
@@ -2307,7 +2314,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.6.1"
+const releaseText = "v1.6.2"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)
@@ -2355,16 +2362,27 @@ func itemFont(it item) uintptr {
 }
 
 // dataDir is where every Lumistar file lives: %USERPROFILE%\AppData\LocalLow\fuwifur\Lumistar.
+// dataDir returns "" when the user profile is unknown. Writers then do nothing, so no file is ever
+// created outside the data folder (a relative path would land in the working directory).
 func dataDir() string {
 	home, err := os.UserHomeDir()
-	if err != nil {
-		home = os.TempDir()
+	if err != nil || home == "" {
+		return ""
 	}
 	return filepath.Join(home, "AppData", "LocalLow", "fuwifur", "Lumistar")
 }
 
+// dataFile returns the full path of a file in the data folder, or "" when there is no data folder.
+func dataFile(name string) string {
+	dir := dataDir()
+	if dir == "" {
+		return ""
+	}
+	return filepath.Join(dir, name)
+}
+
 func settingsPath() string {
-	return filepath.Join(dataDir(), "settings.txt")
+	return dataFile("settings.txt")
 }
 
 // migrateSettings copies settings from the old %LOCALAPPDATA%\Lumistar folder, once (versions 1.1.3 and earlier).
@@ -2376,8 +2394,12 @@ func migrateSettings() {
 	if err != nil {
 		return
 	}
-	os.MkdirAll(dataDir(), 0o755)
-	os.WriteFile(settingsPath(), b, 0o644)
+	p := settingsPath()
+	if p == "" {
+		return
+	}
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	os.WriteFile(p, b, 0o644)
 }
 
 // sysDLL loads a Windows DLL by its full path in %SystemRoot%\System32, so a DLL placed next to the program is never loaded.

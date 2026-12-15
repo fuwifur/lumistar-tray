@@ -266,8 +266,12 @@ func brightLog(msg string) {
 	if !hasBattery() {
 		return // desktops have no built-in panel; the log stays empty there
 	}
-	os.MkdirAll(dataDir(), 0o755)
-	f, err := os.OpenFile(filepath.Join(dataDir(), "brightness.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	p := dataFile("brightness.log")
+	if p == "" {
+		return
+	}
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return
 	}
