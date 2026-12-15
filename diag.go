@@ -25,7 +25,6 @@ var (
 	lastWrite      time.Time
 	lastAt         time.Time
 	repeats        int
-	pGetLastError  = sysDLL("kernel32.dll").NewProc("GetLastError")
 	pRtlGetVersion = sysDLL("ntdll.dll").NewProc("RtlGetVersion")
 )
 
@@ -74,9 +73,6 @@ func recentEvents() []string {
 
 // hrText formats a COM or Win32 result code, for example 0x80070005.
 func hrText(hr uintptr) string { return fmt.Sprintf("0x%08X", uint32(hr)) }
-
-// lastErr returns the Win32 error code of the last failed call on this thread.
-func lastErr() uint32 { return uint32(call(pGetLastError)) }
 
 type osVersionInfo struct {
 	size, major, minor, build, platform uint32

@@ -3,7 +3,7 @@
 Read this file first, then `CHANGELOG.md` and `README.md`.
 
 ## Current state
-- Version: **v1.5.10** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
+- Version: **v1.6.1** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `README_body.txt`, `CHANGELOG.md` must all say the same version).
 - Tags (`v1.x.y`) are created by the maintainer after the code is committed. CI builds `Lumistar.exe` and `Lumistar-Setup.exe` from the tag and attaches them with `SHA256SUMS.txt`.
 - The program is Go (standard library only), a Windows resource file and an NSIS installer.
 
@@ -28,6 +28,7 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 - `keyboard.go`: keyboard navigation, global hotkeys (`RegisterHotKey`), the display selection and the brightness steps.
 - `mute.go`: the microphone lock (button toggle, lock when the speakers are muted, 1 s guard, lock saved in `settings.txt`). Speaker mute itself is in `main.go`.
 - `diag.go`: event log (`events.log`), `diagnostics.txt`, Windows version, and the recent-events history used by `crash.log`.
+- `internal/geom`: outlines for arcs, lines and circles, filled instead of GDI+ pens. Unit tests run on any OS: `go test ./internal/geom`.
 - `datafiles.go`: the files written to the data folder on every start (see below).
 - `app.rc`, `app.manifest`: version resource, icons (IDs 1 default, 2 Black Fading to White, 3 White Fading to Black, 4 Black Light), manifest.
 - `installer.nsi`, `README_body.txt`: the installer and the README copied next to the installed program.

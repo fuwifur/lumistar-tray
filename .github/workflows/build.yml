@@ -27,11 +27,22 @@ jobs:
       - name: Locate makensis and windres
         shell: cmd
         run: |
-          for /f "delims=" %%F in ('where /r "C:\Program Files" makensis.exe 2^>nul') do set "NSIS_PATH=%%F"
-          for /f "delims=" %%F in ('where /r "C:\Program Files (x86)" makensis.exe 2^>nul') do set "NSIS_PATH=%%F"
-          for /f "delims=" %%F in ('where /r "C:\ProgramData" windres.exe 2^>nul') do set "WINDRES_PATH=%%F"
-          if not defined NSIS_PATH (echo makensis.exe not found & exit /b 1)
-          if not defined WINDRES_PATH (echo windres.exe not found & exit /b 1)
+          set "NSIS_PATH="
+          set "WINDRES_PATH="
+          if exist "C:\Program Files (x86)\NSIS\makensis.exe" set "NSIS_PATH=C:\Program Files (x86)\NSIS\makensis.exe"
+          if not defined NSIS_PATH for /f "delims=" %%F in ('where makensis 2^>nul') do set "NSIS_PATH=%%F"
+          if exist "C:\ProgramData\mingw64\mingw64\bin\windres.exe" set "WINDRES_PATH=C:\ProgramData\mingw64\mingw64\bin\windres.exe"
+          if not defined WINDRES_PATH for /f "delims=" %%F in ('where windres 2^>nul') do set "WINDRES_PATH=%%F"
+          if not defined NSIS_PATH (
+            echo makensis.exe not found. Contents of Program Files (x86):
+            dir "C:\Program Files (x86)" /b
+            exit /b 1
+          )
+          if not defined WINDRES_PATH (
+            echo windres.exe not found. Contents of ProgramData:
+            dir "C:\ProgramData" /b
+            exit /b 1
+          )
           echo Found makensis: %NSIS_PATH%
           echo Found windres: %WINDRES_PATH%
           echo MAKENSIS=%NSIS_PATH%>> "%GITHUB_ENV%"

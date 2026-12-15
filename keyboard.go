@@ -111,8 +111,8 @@ func registerHotkeys() {
 }
 
 func registerHotkey(id, mods, vk uintptr, name string) {
-	if call(pRegHotKey, hwnd, id, mods, vk) == 0 {
-		diagLog("WARN", "hotkey", "Ctrl+Alt+%s not registered (error %d); another program may use it", name, lastErr())
+	if r, err := callErr(pRegHotKey, hwnd, id, mods, vk); r == 0 {
+		diagLog("WARN", "hotkey", "Ctrl+Alt+%s not registered (%v); another program may use it", name, err)
 		return
 	}
 	diagLog("INFO", "hotkey", "Ctrl+Alt+%s registered", name)

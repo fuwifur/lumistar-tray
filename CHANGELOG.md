@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.6.1
+
+Changes since v1.5.10. v1.6.0 was tagged on the wrong commit and was never released correctly, so its changes are listed here.
+
+- Fixed: the GDI+ pen call passed its float width in the wrong register, so line widths could be wrong. Strokes are now filled outlines (`internal/geom`), with float coordinates in memory, so their widths are exact.
+- Fixed: a hotkey registration failure reports the error of that call, instead of reading the Windows error later.
+- Fixed: writes to `settings.txt` are serialized, so two saves cannot interleave.
+- Fixed: the version shown in the program and in the resources is v1.6.1.
+- Internal: outline geometry has unit tests (`go test ./internal/geom`).
+- Removed the unused GDI+ pen, outline and error-code bindings.
+- Build: program code is Go. `installer.nsi` is the only NSIS file and produces `Lumistar-Setup.exe`. Resource source files (`app.rc`, `app.manifest`) and GitHub Actions YAML stay, because they use their own formats.
+
+- Fixed: the GDI+ pen call passed its float width in the wrong register, so line widths could be wrong. Strokes are now filled outlines (`internal/geom`), with float coordinates in memory, so their widths are exact.
+- Fixed: a hotkey registration failure reports the error of that call, instead of reading the Windows error later, when it may already have changed.
+- Fixed: writes to `settings.txt` are serialized, so two saves cannot interleave.
+- Internal: the outline geometry has unit tests (`go test ./internal/geom`), which run on Linux and Windows.
+- Removed the unused GDI+ pen, outline and error-code bindings.
+- Build: the program code is Go. The installer script (`installer.nsi`) is the only NSIS file and produces `Lumistar-Setup.exe`. The resource source files (`app.rc`, `app.manifest`) and the GitHub Actions YAML files stay, because Windows resources and GitHub workflows use their own formats.
+
 ## v1.5.10
 
 Changes since v1.5.9.
@@ -9,6 +28,7 @@ Changes since v1.5.9.
 - Clicking the muted microphone button unmutes it and sets its level to 100. Clicking an open one mutes it.
 - Muting the speakers mutes the microphone too, without changing its level.
 - The microphone lock is no longer saved in `settings.txt`, because the microphone is always muted at startup.
+- CI: the step that locates `makensis.exe` and `windres.exe` checks the usual install folders and PATH. It no longer searches all of Program Files, which took several minutes.
 
 ## v1.5.9
 

@@ -7,6 +7,7 @@ package main
 import (
 	_ "embed"
 	"fmt"
+	"lumistar/internal/geom"
 	"math"
 	"os"
 	"path/filepath"
@@ -100,6 +101,15 @@ var (
 )
 
 // call runs a Win32 function. A function the running Windows does not have returns 0 instead of crashing.
+// callErr is like call, but it also returns the Windows error reported by that same call.
+func callErr(p *syscall.LazyProc, a ...uintptr) (uintptr, error) {
+	if err := p.Find(); err != nil {
+		return 0, err
+	}
+	r, _, err := p.Call(a...)
+	return r, err
+}
+
 func call(p *syscall.LazyProc, a ...uintptr) uintptr {
 	if err := p.Find(); err != nil {
 		diagLog("ERROR", "system", "%s is not available: %v", p.Name, err)
@@ -265,7 +275,12 @@ func loadTheme() {
 }
 
 // saveTheme writes both settings (theme and language) to settings.txt.
+// settingsFileMu serializes writes to settings.txt, because several goroutines can save at once.
+var settingsFileMu sync.Mutex
+
 func saveTheme() {
+	settingsFileMu.Lock()
+	defer settingsFileMu.Unlock()
 	settingsMu.RLock()
 	t := "theme=" + themeKeys[theme] + "\r\n"
 	t += "language=" + langs[lang].code + "\r\n"
@@ -1969,28 +1984,44 @@ const (
 
 var (
 	ghWhiteImg, ghDarkImg, claudeImg uintptr
-	pGdipPen                         = gdiplus.NewProc("GdipCreatePen1")
-	pGdipPenCap                      = gdiplus.NewProc("GdipSetPenLineCap197819")
-	pGdipDelPen                      = gdiplus.NewProc("GdipDeletePen")
-	pGdipArc                         = gdiplus.NewProc("GdipDrawArcI")
-	pGdipLine                        = gdiplus.NewProc("GdipDrawLineI")
+	pGdipPolyF                       = gdiplus.NewProc("GdipFillPolygon")
 )
 
-func f32(v float64) uintptr { return uintptr(math.Float32bits(float32(v))) }
-
-func (p *painter) pen(col uint32, width float64) uintptr {
-	var pen uintptr
-	call(pGdipPen, uintptr(0xFF000000|col), f32(width), 2, ptr(&pen))
-	call(pGdipPenCap, pen, 2, 2, 0)
-	return pen
+// stroke is a line style. Strokes are drawn as filled outlines from internal/geom.
+type stroke struct {
+	brush uintptr
+	hw    float64 // half the line width, in pixels
 }
 
-func (p *painter) arc(pen uintptr, x, y, w, h int, start, sweep float64) {
-	call(pGdipArc, p.g, pen, iu(x), iu(y), iu(w), iu(h), f32(start), f32(sweep))
+func (p *painter) pen(col uint32, width float64) stroke {
+	return stroke{brush: p.brush(col), hw: width / 2}
 }
 
-func (p *painter) line(pen uintptr, x1, y1, x2, y2 int) {
-	call(pGdipLine, p.g, pen, iu(x1), iu(y1), iu(x2), iu(y2))
+// fillPolygon fills a polygon. GDI+ reads the float points from memory.
+func (p *painter) fillPolygon(brush uintptr, pts []geom.Point) {
+	if len(pts) < 3 {
+		return
+	}
+	call(pGdipPolyF, p.g, brush, ptr(&pts[0]), uintptr(len(pts)), 0)
+}
+
+func (p *painter) arc(s stroke, x, y, w, h int, start, sweep float64) {
+	p.fillPolygon(s.brush, geom.ArcBand(float64(x)+float64(w)/2, float64(y)+float64(h)/2,
+		float64(w)/2, float64(h)/2, s.hw, start, sweep))
+}
+
+func (p *painter) line(s stroke, x1, y1, x2, y2 int) {
+	p.fillPolygon(s.brush, geom.LineBand(float64(x1), float64(y1), float64(x2), float64(y2), s.hw))
+	p.fillPolygon(s.brush, geom.Circle(float64(x1), float64(y1), s.hw, 12))
+	p.fillPolygon(s.brush, geom.Circle(float64(x2), float64(y2), s.hw, 12))
+}
+
+// outlinePoly draws the outline of a closed polygon.
+func (p *painter) outlinePoly(s stroke, pts []point) {
+	for i := range pts {
+		j := (i + 1) % len(pts)
+		p.line(s, int(pts[i].x), int(pts[i].y), int(pts[j].x), int(pts[j].y))
+	}
 }
 
 // mic draws a hollow outline microphone; when muted a line crosses it.
@@ -2011,7 +2042,6 @@ func (p *painter) mic(r rect, col uint32, muted bool) {
 	if muted {
 		p.line(pen, cx+px(7), cy-px(8), cx-px(7), cy+px(8)) // top right to bottom left
 	}
-	call(pGdipDelPen, pen)
 }
 
 // icon draws the picture on an icon button: 1 microphone, 2 GitHub, 3 Claude, and the hollow outlined symbols
@@ -2114,10 +2144,8 @@ func logPanic(r any) {
 // ---------------------------------------------------------------- hollow outlined icons, hotkeys, help scrolling
 
 var (
-	workH           int // tallest panel that fits the screen
-	helpScroll      int // how far the help page is scrolled
-	pGdipPolyOut    = gdiplus.NewProc("GdipDrawPolygonI")
-	pGdipEllipseOut = gdiplus.NewProc("GdipDrawEllipseI")
+	workH      int // tallest panel that fits the screen
+	helpScroll int // how far the help page is scrolled
 )
 
 // outline draws a hollow symbol centred on (cx, cy). slash adds the muted line (top right to bottom left).
@@ -2131,7 +2159,7 @@ func (p *painter) outline(icon, cx, cy int, col, bg uint32, slash bool) {
 		for i, d := range [][2]int{{-7, -3}, {-4, -3}, {0, -7}, {0, 7}, {-4, 3}, {-7, 3}} {
 			pts[i] = point{int32(ox + px(d[0])), int32(cy + px(d[1]))}
 		}
-		call(pGdipPolyOut, p.g, pen, ptr(&pts[0]), 6)
+		p.outlinePoly(pen, pts)
 		p.arc(pen, ox-px(5), cy-px(5), px(10), px(10), -50, 100)
 		p.arc(pen, ox-px(9), cy-px(9), px(18), px(18), -50, 100)
 	case 7: // gear: toothed outline with a hollow centre, like the Windows settings gear
@@ -2145,9 +2173,9 @@ func (p *painter) outline(icon, cx, cy int, col, bg uint32, slash bool) {
 				pts = append(pts, point{int32(cx + int(math.Round(math.Cos(ang)*c.r))), int32(cy + int(math.Round(math.Sin(ang)*c.r)))})
 			}
 		}
-		call(pGdipPolyOut, p.g, pen, ptr(&pts[0]), uintptr(len(pts)))
+		p.outlinePoly(pen, pts)
 		hr := int(math.Round(2.6 * s))
-		call(pGdipEllipseOut, p.g, pen, iu(cx-hr), iu(cy-hr), iu(2*hr), iu(2*hr))
+		p.arc(pen, cx-hr, cy-hr, 2*hr, 2*hr, 0, 360)
 	case 11: // screenshot: four corner brackets
 		x0, x1, y0, y1, l := cx-px(7), cx+px(7), cy-px(6), cy+px(6), px(4)
 		p.line(pen, x0, y0, x0+l, y0)
@@ -2162,7 +2190,6 @@ func (p *painter) outline(icon, cx, cy int, col, bg uint32, slash bool) {
 	if slash && icon == 6 {
 		p.line(pen, cx+px(8), cy-px(8), cx-px(8), cy+px(8))
 	}
-	call(pGdipDelPen, pen)
 }
 
 // ---------------------------------------------------------------- themes
@@ -2280,7 +2307,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.5.10"
+const releaseText = "v1.6.1"
 
 // releaseColour is a fixed, bright purple. It does not change with the theme.
 const releaseColour = uint32(0xC084FC)
