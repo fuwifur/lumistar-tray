@@ -1,0 +1,78 @@
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "stable"
+          check-latest: true
+          cache: false # there are no dependencies to cache
+
+      - name: Install NSIS and MinGW (windres)
+        run: choco upgrade nsis mingw -y --no-progress
+
+      - name: Locate makensis and windres
+        shell: cmd
+        run: |
+          set "NSIS_PATH="
+          set "WINDRES_PATH="
+          if exist "C:\Program Files (x86)\NSIS\makensis.exe" set "NSIS_PATH=C:\Program Files (x86)\NSIS\makensis.exe"
+          if not defined NSIS_PATH for /f "delims=" %%F in ('where makensis 2^>nul') do set "NSIS_PATH=%%F"
+          if exist "C:\ProgramData\mingw64\mingw64\bin\windres.exe" set "WINDRES_PATH=C:\ProgramData\mingw64\mingw64\bin\windres.exe"
+          if not defined WINDRES_PATH for /f "delims=" %%F in ('where windres 2^>nul') do set "WINDRES_PATH=%%F"
+          if not defined NSIS_PATH goto nsis_missing
+          if not defined WINDRES_PATH goto windres_missing
+          echo Found makensis: %NSIS_PATH%
+          echo Found windres: %WINDRES_PATH%
+          echo MAKENSIS=%NSIS_PATH%>> "%GITHUB_ENV%"
+          echo WINDRES=%WINDRES_PATH%>> "%GITHUB_ENV%"
+          exit /b 0
+          :nsis_missing
+          echo makensis.exe not found. Contents of Program Files (x86):
+          dir "C:\Program Files (x86)" /b
+          exit /b 1
+          :windres_missing
+          echo windres.exe not found. Contents of ProgramData:
+          dir "C:\ProgramData" /b
+          exit /b 1
+
+      - name: Print Go version
+        run: go version
+
+      - name: Build
+        run: go run ./tools/build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lumistar
+          path: |
+            Lumistar.exe
+            Lumistar-Setup.exe
+            SHA256SUMS.txt
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          body: |
+            **Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes.
+
+            Install `Lumistar-Setup.exe`, or run `Lumistar.exe` directly. Check the file against `SHA256SUMS.txt`. What changed is listed in [CHANGELOG.md](https://github.com/fuwifur/lumistar-tray/blob/main/CHANGELOG.md).
+          files: |
+            Lumistar.exe
+            Lumistar-Setup.exe
+            SHA256SUMS.txt
+          generate_release_notes: true
