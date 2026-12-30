@@ -64,6 +64,8 @@ var (
 	pMonFromPt     = user32.NewProc("MonitorFromPoint")
 	pMonInfo       = user32.NewProc("GetMonitorInfoW")
 	pPostMessage   = user32.NewProc("PostMessageW")
+	pFindWindow    = user32.NewProc("FindWindowW")
+	pAllowSetFG    = user32.NewProc("AllowSetForegroundWindow")
 	pRegMessage    = user32.NewProc("RegisterWindowMessageW")
 	pSetDPIAware   = user32.NewProc("SetProcessDPIAware")
 	pGetDPI        = user32.NewProc("GetDpiForSystem")
@@ -139,6 +141,7 @@ func utf16z(s string) []uint16 { u, _ := syscall.UTF16FromString(s); return u }
 const (
 	wmTray = 0x8001
 	wmDone = 0x8002
+	wmShow = 0x8003 // sent by a second start of the program
 )
 
 type point struct{ x, y int32 }
@@ -411,6 +414,7 @@ func latest(key string, v int, f func(int)) {
 func main() {
 	runtime.LockOSThread()
 	if _, _, e := pMutex.Call(0, 0, strPtr("Lumistar.SingleInstance")); e == syscall.Errno(183) {
+		showRunningPanel()
 		return
 	}
 	call(pSetDPIAware)
@@ -555,6 +559,11 @@ func wndProc(h, m, wp, lp uintptr) uintptr {
 		return 0
 	case 0x215: // WM_CAPTURECHANGED: the drag ends when another window takes the mouse
 		drag = ""
+		return 0
+	case wmShow:
+		if call(pIsVisible, hwnd) == 0 {
+			showPanel()
+		}
 		return 0
 	case wmDone:
 		mu.Lock()
@@ -2497,7 +2506,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.7.0"
+const releaseText = "v1.7.1"
 
 // releaseColor is a fixed, bright purple. It does not change with the theme.
 const releaseColor = uint32(0xC084FC)
@@ -2557,6 +2566,16 @@ func settingsPath() string {
 }
 
 // sysDLL loads a Windows DLL by its full path in %SystemRoot%\System32, so a DLL placed next to the program is never loaded.
+// showRunningPanel asks the copy of Lumistar that is already running to open its panel.
+func showRunningPanel() {
+	other := call(pFindWindow, uintptr(unsafe.Pointer(sClass)), 0)
+	if other == 0 {
+		return
+	}
+	call(pAllowSetFG, ^uintptr(0)) // any process: the running copy may take the focus
+	call(pPostMessage, other, wmShow, 0, 0)
+}
+
 func sysDLL(name string) *syscall.LazyDLL {
 	root := os.Getenv("SystemRoot")
 	if root == "" {

@@ -52,6 +52,12 @@ jobs:
       - name: Print Go version
         run: go version
 
+      - name: Check the code
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
       - name: Build
         run: go run ./tools/build
 

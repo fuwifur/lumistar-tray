@@ -17,7 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Go-00ADD8">
 </p>
 
-**Current version: v1.7.0**
+**Current version: v1.7.1**
 
 > **Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes; see [CHANGELOG.md](CHANGELOG.md).
 
@@ -47,7 +47,9 @@ Lumistar is a lightweight alternative to [Twinkle Tray](https://github.com/xande
 
 Download `Lumistar-Setup.exe` from the [Releases](https://github.com/fuwifur/lumistar-tray/releases/latest) page and run it. Or download `Lumistar.exe` for a copy that needs no installation.
 
-The installer asks where to install Lumistar: Desktop (portable, default), Documents (portable), Program Files, AppData Local Programs (`%LOCALAPPDATA%\Programs\Lumistar`), or a folder of your choice. Standard installations appear in Settings > Apps and can be removed there.
+The installer asks where to install Lumistar: Desktop (portable, default), Documents (portable), Program Files, AppData Local Programs (`%LOCALAPPDATA%\Programs\Lumistar`), or a folder of your choice. Choose an empty folder, because uninstalling deletes the whole folder. Standard installations appear in Settings > Apps and can be removed there.
+
+Opening Lumistar while it is already running shows its panel.
 
 The installed folder contains only the program and `Uninstall.exe`. To check a download, run `Get-FileHash .\Lumistar.exe -Algorithm SHA256` and compare the result with `SHA256SUMS.txt` on the release page.
 
@@ -83,7 +85,7 @@ Lumistar is not code-signed yet, so Windows SmartScreen may warn before the firs
 
 ## Credits
 
-- Made by [fuwifur](https://guns.lol/fuwifur) using Claude Sonnet 5.5 and Haiku 5.5. [Claude](https://claude.ai) is a trademark of Anthropic and is used here only as a link.
+- Made by [fuwifur](https://guns.lol/fuwifur) using Claude Sonnet 5.6 and Haiku 5.5. [Claude](https://claude.ai) is a trademark of Anthropic and is used here only as a link.
 - Inspired by [Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray) (MIT). Lumistar is not affiliated with it.
 - Country flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
 

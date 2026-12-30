@@ -1,8 +1,18 @@
 # Changelog
 
+## v1.7.1
+
+**Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes.
+
+- Changed: opening Lumistar while it is already running now shows its panel. Before, nothing happened.
+- Added: version information in the file properties of `Lumistar-Setup.exe`.
+- Added: Settings > Apps shows the size of Lumistar and a link to the project.
+- Added: the release build checks and tests the code before it publishes.
+- Fixed: the README credits named an older Claude model, and the v1.7.0 notes had a punctuation error.
+
 ## v1.7.0
 
-**Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes;.
+**Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes.
 
 - Changed: the uninstaller removes everything: the program folder, the data folder, shortcuts and registry entries. The installer accepts only an empty folder, so no other files are lost.
 - Changed: every installation includes `Uninstall.exe`.

@@ -14,15 +14,25 @@ ShowInstDetails nevershow
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !insertmacro GetParameters
+!insertmacro GetSize
 !insertmacro GetOptions
 !insertmacro un.GetParameters
 !insertmacro un.GetOptions
 !insertmacro un.GetFileName
 
 !define APPNAME "Lumistar"
-!define VERSION "1.7.0"
+!define VERSION "1.7.1"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Lumistar"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+
+; Shown in the file properties of Lumistar-Setup.exe.
+VIProductVersion "${VERSION}.0"
+VIAddVersionKey "ProductName" "Lumistar"
+VIAddVersionKey "FileDescription" "Lumistar Setup"
+VIAddVersionKey "CompanyName" "fuwifur"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 fuwifur. MIT License."
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "ProductVersion" "${VERSION}"
 
 !define MUI_ICON "setup.ico"
 !define MUI_UNICON "setup.ico"
@@ -299,6 +309,10 @@ Section "Lumistar (required)" SecMain
     WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
     WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
     WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+    WriteRegStr HKCU "${UNKEY}" "URLInfoAbout" "https://github.com/fuwifur/lumistar-tray"
+    ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2 ; size in KB, shown in Settings > Apps
+    IntFmt $0 "0x%08X" $0
+    WriteRegDWORD HKCU "${UNKEY}" "EstimatedSize" "$0"
   ${EndIf}
 SectionEnd
 

@@ -3,7 +3,7 @@
 Read this file first, then `CHANGELOG.md` and `README.md`.
 
 ## Current state
-- Version: **v1.7.0** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `CHANGELOG.md` must all say the same version).
+- Version: **v1.7.1** (`main.go`, `app.rc`, `app.manifest`, `installer.nsi`, `README.md`, `CHANGELOG.md` must all say the same version).
 - Tags (`v1.x.y`) are created by the maintainer after the code is committed. CI builds `Lumistar.exe` and `Lumistar-Setup.exe` from the tag and attaches them with `SHA256SUMS.txt`.
 - The program is Go (standard library only), a Windows resource file and an NSIS installer.
 
@@ -20,7 +20,7 @@ Read this file first, then `CHANGELOG.md` and `README.md`.
 
 ## Build
 - Windows and Linux cross-build: `go run ./tools/build` (needs Go, NSIS `makensis`, MinGW `windres`; set `WINDRES` or `MAKENSIS` if they are not on PATH).
-- CI: `.github/workflows/build.yml` runs `go run ./tools/build` and publishes the release on `v*` tags.
+- CI: `.github/workflows/build.yml` runs `go vet ./...`, `go test ./...` and `go run ./tools/build`, and publishes the release on `v*` tags.
 
 ## Source map
 - `main.go`: the whole UI, Win32 calls, themes, the language table (`langs`, `strs`), the help page, settings, the version line. Text shown to users lives in `strs`, one column per language; the last column is `enus`. Missing entries fall back to Russian for the languages in `russianFallback`, otherwise to English.
