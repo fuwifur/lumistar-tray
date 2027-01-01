@@ -17,7 +17,7 @@
   <img alt="Language" src="https://img.shields.io/badge/built%20with-Go-00ADD8">
 </p>
 
-**Current version: v1.7.1**
+**Current version: v1.7.3**
 
 > **Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes; see [CHANGELOG.md](CHANGELOG.md).
 
@@ -50,6 +50,11 @@ Download `Lumistar-Setup.exe` from the [Releases](https://github.com/fuwifur/lum
 The installer asks where to install Lumistar: Desktop (portable, default), Documents (portable), Program Files, AppData Local Programs (`%LOCALAPPDATA%\Programs\Lumistar`), or a folder of your choice. Choose an empty folder, because uninstalling deletes the whole folder. Standard installations appear in Settings > Apps and can be removed there.
 
 Opening Lumistar while it is already running shows its panel.
+
+### Silent installation
+
+- `Lumistar-Setup.exe /S` installs to the Desktop as a portable copy, without any windows.
+- `Lumistar-Setup.exe /S /PROGRAMFILES` installs to Program Files and lists Lumistar in Settings > Apps. It needs administrator permission: run it from a Command Prompt or PowerShell opened as administrator. Without that permission it stops with a message.
 
 The installed folder contains only the program and `Uninstall.exe`. To check a download, run `Get-FileHash .\Lumistar.exe -Algorithm SHA256` and compare the result with `SHA256SUMS.txt` on the release page.
 

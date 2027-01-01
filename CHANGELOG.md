@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.3
+
+**Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes.
+
+- Fixed: a silent installation with `/PROGRAMFILES` installed to the Desktop instead, and was not listed in Settings > Apps.
+- Fixed: a silent installation to Program Files now stops with a message when it lacks administrator permission, instead of failing partway.
+- Added: the README describes the silent installation options.
+
 ## v1.7.1
 
 **Downloading and using the latest version is strongly recommended.** Newer releases include bug fixes and safety changes.

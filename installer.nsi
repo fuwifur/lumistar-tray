@@ -21,7 +21,7 @@ ShowInstDetails nevershow
 !insertmacro un.GetFileName
 
 !define APPNAME "Lumistar"
-!define VERSION "1.7.1"
+!define VERSION "1.7.3"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Lumistar"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -66,7 +66,10 @@ Function .onInit
   ClearErrors
   ${GetOptions} $0 "/PROGRAMFILES" $1
   ${IfNot} ${Errors}
+    ; Set here as well as on the location page, because a silent installation has no location page.
     StrCpy $Choice 3
+    Call ResolveDir
+    StrCpy $Registered 1
   ${EndIf}
 FunctionEnd
 
@@ -274,6 +277,12 @@ Section "Lumistar (required)" SecMain
   SectionIn RO
   SetShellVarContext current
   !insertmacro CloseLumistar
+  ${If} $Choice == 3
+    Call CheckWritable ; Program Files needs administrator permission
+    ${If} $0 == 0
+      Abort "Lumistar cannot write to Program Files. Run the installer as administrator."
+    ${EndIf}
+  ${EndIf}
   Call CheckFolder ; a silent installation skips the location page
   ${If} $0 == 0
     Abort "$INSTDIR holds other files. Choose an empty folder."

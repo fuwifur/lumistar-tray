@@ -2506,7 +2506,7 @@ var themePalettes = []palette{
 
 // ---------------------------------------------------------------- release line, data folder
 
-const releaseText = "v1.7.1"
+const releaseText = "v1.7.3"
 
 // releaseColor is a fixed, bright purple. It does not change with the theme.
 const releaseColor = uint32(0xC084FC)
